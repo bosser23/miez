@@ -312,6 +312,16 @@ body[data-view="home"] footer { padding-top: 20px; }
 }
 .lb-btn:active { background: rgba(255, 255, 255, .28); }
 
+.lb-hd {
+  width: auto;
+  padding: 0 15px 0 11px;
+  grid-auto-flow: column;
+  gap: 4px;
+  border-radius: 22px;
+  font: 700 .85rem/1 var(--sans);
+  letter-spacing: .04em;
+}
+
 .lb-nav {
   position: absolute;
   top: 50%;

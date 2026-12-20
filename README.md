@@ -26,13 +26,14 @@ katzen-galerie/
 │   ├── photos/<album>/      Anzeigebilder, max. 1920 px (wird erzeugt)
 │   ├── thumbs/<album>/      Vorschaubilder, max. 480 px (wird erzeugt)
 │   ├── covers/              Albumtitelbilder (wird erzeugt)
+│   ├── hd/<album>/          unveränderte Originale für den HD-Knopf (wird erzeugt)
 │   └── icons/               App-Symbol
 ├── originals/               HIER kommen deine Originalfotos hinein
 │   └── <Albumname>/foto.jpg
 └── tools/build_gallery.py   erzeugt Vorschaubilder und gallery.json
 ```
 
-Die Ordner `assets/photos`, `assets/thumbs`, `assets/covers` und die Datei `data/gallery.json` werden vom Skript geschrieben. Bitte dort nichts von Hand ändern.
+Die Ordner `assets/photos`, `assets/thumbs`, `assets/covers`, `assets/hd` und die Datei `data/gallery.json` werden vom Skript geschrieben. Bitte dort nichts von Hand ändern.
 
 ## Schnellstart
 
@@ -63,7 +64,7 @@ originals/
 python tools/build_gallery.py
 ```
 
-Das Skript verkleinert alle Fotos, erzeugt Vorschaubilder und schreibt `data/gallery.json`. Bereits fertige Bilder werden übersprungen, ein erneuter Lauf dauert deshalb nur wenige Sekunden. Mit `--force` werden alle Bilder neu erzeugt.
+Das Skript verkleinert alle Fotos, erzeugt Vorschaubilder, kopiert die Originale nach `assets/hd/` und schreibt `data/gallery.json`. Bereits fertige Bilder werden übersprungen, ein erneuter Lauf dauert deshalb nur wenige Sekunden. Mit `--force` werden alle Bilder neu erzeugt.
 
 **4. Lokal ansehen**
 
@@ -158,7 +159,7 @@ Nach jeder Änderung das Skript erneut ausführen.
 }
 ```
 
-Name, Dateipfad, Thumbnail-Pfad und Unterordner (`folders`) sind wie gewünscht enthalten. Zusätzlich gibt es Breite, Höhe und die Durchschnittsfarbe des Fotos, die als Platzhalter dient, bis das Bild geladen ist. Dateinamen im Ordner `assets/` sind bereinigt (Kleinbuchstaben, keine Umlaute oder Leerzeichen), damit URLs nie Probleme machen.
+Name, Dateipfad, Thumbnail-Pfad und Unterordner (`folders`) sind wie gewünscht enthalten. Zusätzlich gibt es `original` (Pfad zum unveränderten Foto, fehlt bei `--no-hd`), Breite, Höhe und die Durchschnittsfarbe des Fotos, die als Platzhalter dient, bis das Bild geladen ist. Dateinamen im Ordner `assets/` sind bereinigt (Kleinbuchstaben, keine Umlaute oder Leerzeichen), damit URLs nie Probleme machen.
 
 ## Bedienung auf dem Handy
 
@@ -167,7 +168,7 @@ Name, Dateipfad, Thumbnail-Pfad und Unterordner (`folders`) sind wie gewünscht 
 - **Zwei Finger** auseinanderziehen oder **Doppeltippen**: zoomen. Bei gezoomtem Bild verschiebt Wischen das Bild.
 - **Einmal tippen** blendet Zähler, Knöpfe und Beschriftung aus und ein.
 - **Zurück-Taste** oder X: Foto schließen.
-- Das Download-Symbol oben rechts speichert das Foto in Anzeigegröße (max. 1920 px).
+- Das Download-Symbol oben rechts speichert das Foto in Anzeigegröße (max. 1920 px). Der Knopf **HD** daneben lädt das unveränderte Originalfoto in voller Auflösung herunter.
 - **Als App ablegen:** In Chrome Menü (⋮) → „Zum Startbildschirm hinzufügen“. Danach öffnet sich die Galerie im Vollbild.
 - Links auf einzelne Fotos funktionieren ebenfalls, z. B. `…/#/auf-dem-sofa/3`.
 
@@ -187,8 +188,8 @@ Für den dunklen Modus gibt es darunter einen eigenen Block. Es werden nur Syste
 ## Hinweise
 
 - **Öffentlich:** GitHub Pages ist für alle erreichbar, die den Link kennen. Es gibt keinen Passwortschutz. Die Seite enthält `noindex`, damit Suchmaschinen sie nicht aufnehmen sollen, das ist aber nur eine Bitte. Für ein kostenloses GitHub-Konto muss das Repository öffentlich sein, die Fotos sind dann auch direkt im Repository sichtbar.
-- **Größe:** Anzeigebild und Vorschaubild zusammen brauchen etwa 0,3 bis 0,6 MB pro Foto. 500 Fotos ergeben rund 200 bis 300 MB. GitHub empfiehlt, ein Repository unter 1 GB zu halten, Pages erlaubt höchstens 1 GB. Wenn es knapp wird: `--large 1600` verwenden.
-- **Originale:** `originals/` steht in der `.gitignore`, die Originalfotos bleiben also auf deinem Rechner und werden nicht hochgeladen. Sichere sie separat. Wenn du sie doch im Repository haben willst, entferne die beiden Zeilen zu `originals` aus der `.gitignore`.
+- **Größe:** Anzeigebild und Vorschaubild brauchen zusammen etwa 0,3 bis 0,6 MB pro Foto, die Originale für den HD-Knopf kommen obendrauf (Handyfotos meist 3 bis 8 MB). 300 Fotos ergeben damit schnell mehr als 1 GB. GitHub empfiehlt, ein Repository unter 1 GB zu halten, Pages erlaubt höchstens 1 GB. Wenn es knapp wird: `python tools/build_gallery.py --no-hd` verwenden (dann entfällt der HD-Knopf und `assets/hd` wird geleert) oder `--large 1600`.
+- **Originale:** Der Ordner `originals/` selbst steht in der `.gitignore` und wird nicht hochgeladen. Veröffentlicht wird nur die Kopie in `assets/hd/` (für den HD-Knopf). Sichere deine Originale trotzdem separat.
 - **Änderungen sind nicht sichtbar:** Nach dem Push dauert die Veröffentlichung ein bis zwei Minuten. Danach im Browser neu laden (Chrome am Handy: Menü → Aktualisieren).
 - **Fehler „Pillow fehlt“:** `pip install pillow` ausführen, ggf. `pip3` bzw. `python3` verwenden.
 - **Skriptoptionen:** `python tools/build_gallery.py --help` zeigt `--large`, `--thumb`, `--source` und `--force`.

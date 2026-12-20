@@ -6,6 +6,7 @@ Schreibt
     assets/photos/<album>/<foto>.jpg    Anzeigegröße (max. 1920 px, ca. 300-500 KB)
     assets/thumbs/<album>/<foto>.jpg    Vorschaubild fürs Raster (max. 480 px)
     assets/covers/<album>.jpg           Titelbild des Albums (4:3)
+    assets/hd/<album>/<foto>.<ext>      unveränderte Kopie des Originals (für den HD-Knopf)
     data/gallery.json                   Verzeichnis aller Fotos fürs Frontend
 
 Aufruf:  python tools/build_gallery.py [--force]
@@ -16,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import sys
 import unicodedata
 from datetime import datetime, timezone
@@ -105,6 +107,15 @@ def make_variants(src: Path, large_path: Path, thumb_path: Path, args) -> tuple[
         return width, height, hex_color(thumb)
 
 
+def copy_original(src: Path, dest: Path) -> None:
+    """Kopiert das Originalfoto unverändert, falls neu oder geändert."""
+    if dest.exists() and dest.stat().st_size == src.stat().st_size \
+            and dest.stat().st_mtime >= src.stat().st_mtime:
+        return
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, dest)
+
+
 def make_cover(large_path: Path, cover_path: Path) -> None:
     with Image.open(large_path) as im:
         cover = ImageOps.fit(im.convert("RGB"), (960, 720), Image.LANCZOS, centering=(0.5, 0.4))
@@ -166,6 +177,7 @@ def main() -> None:
     ap.add_argument("--source", default="originals", help="Ordner mit den Originalfotos (Standard: originals)")
     ap.add_argument("--large", type=int, default=1920, help="max. Kantenlänge der Anzeigebilder in px")
     ap.add_argument("--thumb", type=int, default=480, help="max. Kantenlänge der Vorschaubilder in px")
+    ap.add_argument("--no-hd", action="store_true", help="Originale nicht veröffentlichen (kein HD-Knopf)")
     ap.add_argument("--force", action="store_true", help="alle Bilder neu erzeugen")
     args = ap.parse_args()
 
@@ -174,7 +186,7 @@ def main() -> None:
         sys.exit(f"Quellordner nicht gefunden: {source}")
 
     cfg = load_config()
-    out_photos, out_thumbs, out_covers = (ROOT / "assets" / n for n in ("photos", "thumbs", "covers"))
+    out_photos, out_thumbs, out_covers, out_hd = (ROOT / "assets" / n for n in ("photos", "thumbs", "covers", "hd"))
 
     albums = collect_albums(source)
     if not albums:
@@ -202,14 +214,20 @@ def main() -> None:
                 print(f"  ! {f.name} übersprungen: {exc}")
                 continue
             keep.update((large_p, thumb_p))
-            photos.append({
+            photo = {
                 "name": pretty(f.stem, dashes=True),
                 "src": rel(large_p),
                 "thumb": rel(thumb_p),
                 "width": w,
                 "height": h,
                 "color": color,
-            })
+            }
+            if not args.no_hd:
+                hd_p = out_hd / folder_id / f"{stem}{f.suffix.lower()}"
+                copy_original(f, hd_p)
+                keep.add(hd_p)
+                photo["original"] = rel(hd_p)
+            photos.append(photo)
             total += 1
 
         if not photos:
@@ -229,7 +247,7 @@ def main() -> None:
             "photos": photos,
         })
 
-    removed = sum(cleanup(d, keep) for d in (out_photos, out_thumbs, out_covers))
+    removed = sum(cleanup(d, keep) for d in (out_photos, out_thumbs, out_covers, out_hd))
 
     gallery = {
         "title": cfg["title"],

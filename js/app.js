@@ -24,6 +24,7 @@
   const captionEl = $('#lb-caption');
   const countEl = $('#lb-count');
   const saveEl = $('#lb-save');
+  const hdEl = $('#lb-hd');
 
   const CAMERA_NAME = /^(IMG|PXL|DSC|DSCN|MVIMG|VID|PHOTO|P)[_\-\s]?\d/i;
 
@@ -169,6 +170,11 @@
     captionEl.textContent = showName(p) ? p.name : '';
     saveEl.href = p.src;
     saveEl.setAttribute('download', p.src.split('/').pop());
+    hdEl.hidden = !p.original;                    // HD-Knopf nur, wenn ein Original veröffentlicht ist
+    if (p.original) {
+      hdEl.href = p.original;
+      hdEl.setAttribute('download', p.original.split('/').pop());
+    }
 
     // Erst die kleine Vorschau (liegt meist schon im Cache), dann das große Bild
     const token = ++loadToken;

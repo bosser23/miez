@@ -1,0 +1,6 @@
+# Originalfotos bleiben lokal (sie sind groß). Zum Mit-Veröffentlichen diese Zeile entfernen.
+originals/*
+!originals/.gitkeep
+__pycache__/
+*.pyc
+.DS_Store

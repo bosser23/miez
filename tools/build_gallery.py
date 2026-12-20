@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Baut die Galerie-Daten aus den Originalfotos.
+
+Liest   originals/<Ordner>/<Foto>.jpg|png|webp   (ein Unterordner = ein Album)
+Schreibt
+    assets/photos/<album>/<foto>.jpg    Anzeigegröße (max. 1920 px, ca. 300-500 KB)
+    assets/thumbs/<album>/<foto>.jpg    Vorschaubild fürs Raster (max. 480 px)
+    assets/covers/<album>.jpg           Titelbild des Albums (4:3)
+    data/gallery.json                   Verzeichnis aller Fotos fürs Frontend
+
+Aufruf:  python tools/build_gallery.py [--force]
+Benötigt: Python 3.8+ und Pillow  (pip install pillow)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import unicodedata
+from datetime import datetime, timezone
+from pathlib import Path
+
+try:
+    from PIL import Image, ImageOps
+except ImportError:
+    sys.exit("Pillow fehlt. Bitte installieren:  pip install pillow")
+
+ROOT = Path(__file__).resolve().parent.parent
+IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}
+COVER_NAMES = {"cover", "titel", "titelbild"}
+UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
+
+DEFAULT_CONFIG = {
+    "title": "Unsere Katzen",
+    "subtitle": "Alle Fotos an einem Ort.",
+    "footer": "Frohe Weihnachten, Josi ❤",
+    "albums": {},
+}
+
+
+# ---------- Hilfsfunktionen ----------
+
+def natural_key(text: str):
+    return [int(p) if p.isdigit() else p.lower() for p in re.split(r"(\d+)", text)]
+
+
+def slugify(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text.translate(UMLAUTS)).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "foto"
+
+
+def unique(slug: str, used: set) -> str:
+    cand, n = slug, 2
+    while cand in used:
+        cand, n = f"{slug}-{n}", n + 1
+    used.add(cand)
+    return cand
+
+
+def pretty(name: str, dashes: bool) -> str:
+    """'01_Kitten-Zeit' -> 'Kitten-Zeit', 'Mimi_am_Fenster' -> 'Mimi am Fenster'."""
+    cleaned = re.sub(r"^\d{1,3}[\s_\-]+", "", name)          # Sortier-Präfix wie '01_' entfernen
+    cleaned = re.sub(r"[_\-]+" if dashes else r"_+", " ", cleaned).strip()
+    return cleaned or name
+
+
+def rel(path: Path) -> str:
+    return path.relative_to(ROOT).as_posix()
+
+
+def hex_color(im: Image.Image) -> str:
+    r, g, b = im.resize((1, 1), Image.BOX).getpixel((0, 0))
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def save_jpeg(im: Image.Image, path: Path, quality: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(path, "JPEG", quality=quality, optimize=True, progressive=True)
+
+
+# ---------- Bildverarbeitung ----------
+
+def make_variants(src: Path, large_path: Path, thumb_path: Path, args) -> tuple[int, int, str]:
+    """Erzeugt Anzeige- und Vorschaubild. Gibt (Breite, Höhe, Durchschnittsfarbe) zurück."""
+    up_to_date = (
+        not args.force
+        and large_path.exists() and thumb_path.exists()
+        and min(large_path.stat().st_mtime, thumb_path.stat().st_mtime) >= src.stat().st_mtime
+    )
+    if up_to_date:
+        with Image.open(large_path) as big, Image.open(thumb_path) as th:
+            return big.width, big.height, hex_color(th.convert("RGB"))
+
+    with Image.open(src) as im:
+        im.draft("RGB", (args.large, args.large))             # beschleunigt das Laden großer JPEGs
+        im = ImageOps.exif_transpose(im)                       # Handy-Drehung übernehmen
+        im = im.convert("RGB")
+        im.thumbnail((args.large, args.large), Image.LANCZOS)
+        save_jpeg(im, large_path, 82)
+        width, height = im.size
+        thumb = im.copy()
+        thumb.thumbnail((args.thumb, args.thumb), Image.LANCZOS)
+        save_jpeg(thumb, thumb_path, 78)
+        return width, height, hex_color(thumb)
+
+
+def make_cover(large_path: Path, cover_path: Path) -> None:
+    with Image.open(large_path) as im:
+        cover = ImageOps.fit(im.convert("RGB"), (960, 720), Image.LANCZOS, centering=(0.5, 0.4))
+        save_jpeg(cover, cover_path, 80)
+
+
+def cleanup(directory: Path, keep: set) -> int:
+    """Löscht erzeugte Dateien, zu denen es kein Original mehr gibt."""
+    removed = 0
+    if not directory.exists():
+        return removed
+    for p in sorted(directory.rglob("*"), reverse=True):
+        if p.is_file() and p not in keep:
+            p.unlink()
+            removed += 1
+        elif p.is_dir() and not any(p.iterdir()):
+            p.rmdir()
+    return removed
+
+
+# ---------- Hauptprogramm ----------
+
+def load_config() -> dict:
+    cfg = dict(DEFAULT_CONFIG)
+    path = ROOT / "config.json"
+    if path.exists():
+        try:
+            cfg.update(json.loads(path.read_text(encoding="utf-8")))
+        except json.JSONDecodeError as exc:
+            sys.exit(f"config.json ist kein gültiges JSON: {exc}")
+    return cfg
+
+
+def collect_albums(source: Path) -> list[tuple[str, list[Path]]]:
+    def images_in(folder: Path) -> list[Path]:
+        files = [f for f in folder.iterdir()
+                 if f.is_file() and f.suffix.lower() in IMG_EXT and not f.name.startswith((".", "_"))]
+        return sorted(files, key=lambda f: natural_key(f.name))
+
+    albums = []
+    for d in sorted((p for p in source.iterdir() if p.is_dir() and not p.name.startswith((".", "_"))),
+                    key=lambda p: natural_key(p.name)):
+        files = images_in(d)
+        if files:
+            albums.append((d.name, files))
+        else:
+            print(f"  Hinweis: Ordner '{d.name}' enthält keine Fotos, übersprungen.")
+        if any(s.is_dir() for s in d.iterdir()):
+            print(f"  Hinweis: Unterordner in '{d.name}' werden ignoriert (nur eine Ebene).")
+
+    loose = images_in(source)
+    if loose:
+        albums.append(("Sonstiges", loose))
+    return albums
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--source", default="originals", help="Ordner mit den Originalfotos (Standard: originals)")
+    ap.add_argument("--large", type=int, default=1920, help="max. Kantenlänge der Anzeigebilder in px")
+    ap.add_argument("--thumb", type=int, default=480, help="max. Kantenlänge der Vorschaubilder in px")
+    ap.add_argument("--force", action="store_true", help="alle Bilder neu erzeugen")
+    args = ap.parse_args()
+
+    source = (ROOT / args.source).resolve()
+    if not source.is_dir():
+        sys.exit(f"Quellordner nicht gefunden: {source}")
+
+    cfg = load_config()
+    out_photos, out_thumbs, out_covers = (ROOT / "assets" / n for n in ("photos", "thumbs", "covers"))
+
+    albums = collect_albums(source)
+    if not albums:
+        print("Keine Fotos gefunden. Lege Bilder in originals/<Albumname>/ ab.")
+
+    keep: set[Path] = set()
+    folders_json = []
+    used_folder_ids: set = set()
+    total = 0
+
+    for dirname, files in albums:
+        override = cfg.get("albums", {}).get(dirname, {})
+        folder_id = unique(slugify(pretty(dirname, dashes=False)), used_folder_ids)
+        used_names: set = set()
+        photos = []
+        print(f"{dirname}  ({len(files)} Fotos)")
+
+        for f in files:
+            stem = unique(slugify(f.stem), used_names)
+            large_p = out_photos / folder_id / f"{stem}.jpg"
+            thumb_p = out_thumbs / folder_id / f"{stem}.jpg"
+            try:
+                w, h, color = make_variants(f, large_p, thumb_p, args)
+            except Exception as exc:                          # defekte Datei soll nicht alles stoppen
+                print(f"  ! {f.name} übersprungen: {exc}")
+                continue
+            keep.update((large_p, thumb_p))
+            photos.append({
+                "name": pretty(f.stem, dashes=True),
+                "src": rel(large_p),
+                "thumb": rel(thumb_p),
+                "width": w,
+                "height": h,
+                "color": color,
+            })
+            total += 1
+
+        if not photos:
+            continue
+
+        cover_src = next((p for p, f in zip(photos, files) if f.stem.lower() in COVER_NAMES), photos[0])
+        cover_p = out_covers / f"{folder_id}.jpg"
+        make_cover(ROOT / cover_src["src"], cover_p)
+        keep.add(cover_p)
+
+        folders_json.append({
+            "id": folder_id,
+            "name": override.get("title") or pretty(dirname, dashes=False),
+            "description": override.get("description", ""),
+            "cover": rel(cover_p),
+            "color": cover_src["color"],
+            "photos": photos,
+        })
+
+    removed = sum(cleanup(d, keep) for d in (out_photos, out_thumbs, out_covers))
+
+    gallery = {
+        "title": cfg["title"],
+        "subtitle": cfg["subtitle"],
+        "footer": cfg["footer"],
+        "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "folders": folders_json,
+    }
+    (ROOT / "data").mkdir(exist_ok=True)
+    (ROOT / "data" / "gallery.json").write_text(
+        json.dumps(gallery, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+    # Name der installierbaren Web-App (Startbildschirm) mit dem Titel abgleichen
+    manifest = ROOT / "manifest.webmanifest"
+    if manifest.exists():
+        m = json.loads(manifest.read_text(encoding="utf-8"))
+        m["name"], m["short_name"] = cfg["title"], cfg["title"][:12]
+        manifest.write_text(json.dumps(m, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    print(f"\nFertig: {total} Fotos in {len(folders_json)} Alben -> data/gallery.json"
+          + (f"  ({removed} veraltete Dateien entfernt)" if removed else ""))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,155 @@
+{
+ "title": "Unsere Katzen",
+ "subtitle": "Alle Fotos an einem Ort.",
+ "footer": "Frohe Weihnachten, Josi ❤",
+ "generated": "2026-12-19T17:39:11+00:00",
+ "folders": [
+  {
+   "id": "kitten-zeit",
+   "name": "Kitten-Zeit",
+   "description": "Ganz am Anfang",
+   "cover": "assets/covers/kitten-zeit.jpg",
+   "color": "#c2b09a",
+   "photos": [
+    {
+     "name": "Erster Tag",
+     "src": "assets/photos/kitten-zeit/erster-tag.jpg",
+     "thumb": "assets/thumbs/kitten-zeit/erster-tag.jpg",
+     "width": 1920,
+     "height": 1280,
+     "color": "#c2b09a"
+    },
+    {
+     "name": "IMG 20240311 101500",
+     "src": "assets/photos/kitten-zeit/img-20240311-101500.jpg",
+     "thumb": "assets/thumbs/kitten-zeit/img-20240311-101500.jpg",
+     "width": 1920,
+     "height": 1280,
+     "color": "#c2b09a"
+    },
+    {
+     "name": "Neugierig",
+     "src": "assets/photos/kitten-zeit/neugierig.jpg",
+     "thumb": "assets/thumbs/kitten-zeit/neugierig.jpg",
+     "width": 1920,
+     "height": 1280,
+     "color": "#92987f"
+    },
+    {
+     "name": "Schlafmuetze",
+     "src": "assets/photos/kitten-zeit/schlafmuetze.jpg",
+     "thumb": "assets/thumbs/kitten-zeit/schlafmuetze.jpg",
+     "width": 1280,
+     "height": 1920,
+     "color": "#758087"
+    },
+    {
+     "name": "Wollknaeuel",
+     "src": "assets/photos/kitten-zeit/wollknaeuel.jpg",
+     "thumb": "assets/thumbs/kitten-zeit/wollknaeuel.jpg",
+     "width": 1920,
+     "height": 1920,
+     "color": "#8d938b"
+    }
+   ]
+  },
+  {
+   "id": "auf-dem-sofa",
+   "name": "Auf dem Sofa",
+   "description": "",
+   "cover": "assets/covers/auf-dem-sofa.jpg",
+   "color": "#6e767a",
+   "photos": [
+    {
+     "name": "Beim Träumen",
+     "src": "assets/photos/auf-dem-sofa/beim-traeumen.jpg",
+     "thumb": "assets/thumbs/auf-dem-sofa/beim-traeumen.jpg",
+     "width": 1920,
+     "height": 1920,
+     "color": "#6e767a"
+    },
+    {
+     "name": "Blick zur Kamera",
+     "src": "assets/photos/auf-dem-sofa/blick-zur-kamera.jpg",
+     "thumb": "assets/thumbs/auf-dem-sofa/blick-zur-kamera.jpg",
+     "width": 1280,
+     "height": 1920,
+     "color": "#929880"
+    },
+    {
+     "name": "Kuschelzeit",
+     "src": "assets/photos/auf-dem-sofa/kuschelzeit.jpg",
+     "thumb": "assets/thumbs/auf-dem-sofa/kuschelzeit.jpg",
+     "width": 1920,
+     "height": 1280,
+     "color": "#92987f"
+    },
+    {
+     "name": "Sonntagsruhe",
+     "src": "assets/photos/auf-dem-sofa/sonntagsruhe.jpg",
+     "thumb": "assets/thumbs/auf-dem-sofa/sonntagsruhe.jpg",
+     "width": 1920,
+     "height": 1280,
+     "color": "#758086"
+    },
+    {
+     "name": "Streckübung",
+     "src": "assets/photos/auf-dem-sofa/streckuebung.jpg",
+     "thumb": "assets/thumbs/auf-dem-sofa/streckuebung.jpg",
+     "width": 1920,
+     "height": 1280,
+     "color": "#c2b09a"
+    },
+    {
+     "name": "Warme Decke",
+     "src": "assets/photos/auf-dem-sofa/warme-decke.jpg",
+     "thumb": "assets/thumbs/auf-dem-sofa/warme-decke.jpg",
+     "width": 1280,
+     "height": 1920,
+     "color": "#939992"
+    }
+   ]
+  },
+  {
+   "id": "draussen",
+   "name": "Draussen",
+   "description": "",
+   "cover": "assets/covers/draussen.jpg",
+   "color": "#758086",
+   "photos": [
+    {
+     "name": "Auf Entdeckungstour",
+     "src": "assets/photos/draussen/auf-entdeckungstour.jpg",
+     "thumb": "assets/thumbs/draussen/auf-entdeckungstour.jpg",
+     "width": 1920,
+     "height": 1280,
+     "color": "#758086"
+    },
+    {
+     "name": "Im Gras",
+     "src": "assets/photos/draussen/im-gras.jpg",
+     "thumb": "assets/thumbs/draussen/im-gras.jpg",
+     "width": 1920,
+     "height": 1280,
+     "color": "#92987f"
+    },
+    {
+     "name": "Mausjagd",
+     "src": "assets/photos/draussen/mausjagd.jpg",
+     "thumb": "assets/thumbs/draussen/mausjagd.jpg",
+     "width": 1920,
+     "height": 1280,
+     "color": "#c2b09a"
+    },
+    {
+     "name": "Sonnenbad",
+     "src": "assets/photos/draussen/sonnenbad.jpg",
+     "thumb": "assets/thumbs/draussen/sonnenbad.jpg",
+     "width": 1280,
+     "height": 1920,
+     "color": "#939992"
+    }
+   ]
+  }
+ ]
+}

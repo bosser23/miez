@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Unsere Katzen</title>
+  <meta name="description" content="Fotogalerie">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#e9ece8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121a17" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-view="home">
+
+  <header class="top">
+    <a class="back" id="back" href="#/" hidden aria-label="Zurück zu den Alben">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+    <div class="titles">
+      <h1 id="title">Unsere Katzen</h1>
+      <p id="subtitle"></p>
+    </div>
+  </header>
+
+  <main id="view">
+    <p class="status">Lade Fotos …</p>
+  </main>
+
+  <footer id="footer"></footer>
+
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Bildansicht">
+    <div class="lb-stage" id="lb-stage">
+      <img id="lb-img" alt="" draggable="false">
+    </div>
+
+    <div class="lb-bar">
+      <span class="lb-count" id="lb-count"></span>
+      <span class="lb-actions">
+        <a class="lb-btn" id="lb-save" href="#" download aria-label="Foto speichern">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <button class="lb-btn" id="lb-close" type="button" aria-label="Schließen">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </span>
+    </div>
+
+    <button class="lb-btn lb-nav lb-prev" id="lb-prev" type="button" aria-label="Vorheriges Foto">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="lb-btn lb-nav lb-next" id="lb-next" type="button" aria-label="Nächstes Foto">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+
+    <p class="lb-caption" id="lb-caption"></p>
+  </div>
+
+  <noscript><p class="status">Diese Galerie braucht JavaScript.</p></noscript>
+  <script src="js/app.js"></script>
+</body>
+</html>

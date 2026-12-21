@@ -6,10 +6,12 @@ Schreibt
     assets/photos/<album>/<foto>.jpg    Anzeigegröße (max. 1920 px, ca. 300-500 KB)
     assets/thumbs/<album>/<foto>.jpg    Vorschaubild fürs Raster (max. 480 px)
     assets/covers/<album>.jpg           Titelbild des Albums (4:3)
-    assets/hd/<album>/<foto>.<ext>      unveränderte Kopie des Originals (für den HD-Knopf)
+    assets/hd/<album>/<foto>.<ext>      unveränderte Kopie des Originals (nur mit --hd)
     data/gallery.json                   Verzeichnis aller Fotos fürs Frontend
 
-Aufruf:  python tools/build_gallery.py [--force]
+Aufruf:  python tools/build_gallery.py [--hd] [--quality 82] [--thumb-quality 78] [--force]
+
+Die Originale für den HD-Knopf werden nur mit --hd veröffentlicht (Standard: aus).
 Benötigt: Python 3.8+ und Pillow  (pip install pillow)
 """
 from __future__ import annotations
@@ -99,11 +101,11 @@ def make_variants(src: Path, large_path: Path, thumb_path: Path, args) -> tuple[
         im = ImageOps.exif_transpose(im)                       # Handy-Drehung übernehmen
         im = im.convert("RGB")
         im.thumbnail((args.large, args.large), Image.LANCZOS)
-        save_jpeg(im, large_path, 82)
+        save_jpeg(im, large_path, args.quality)
         width, height = im.size
         thumb = im.copy()
         thumb.thumbnail((args.thumb, args.thumb), Image.LANCZOS)
-        save_jpeg(thumb, thumb_path, 78)
+        save_jpeg(thumb, thumb_path, args.thumb_quality)
         return width, height, hex_color(thumb)
 
 
@@ -116,10 +118,10 @@ def copy_original(src: Path, dest: Path) -> None:
     shutil.copy2(src, dest)
 
 
-def make_cover(large_path: Path, cover_path: Path) -> None:
+def make_cover(large_path: Path, cover_path: Path, quality: int) -> None:
     with Image.open(large_path) as im:
         cover = ImageOps.fit(im.convert("RGB"), (960, 720), Image.LANCZOS, centering=(0.5, 0.4))
-        save_jpeg(cover, cover_path, 80)
+        save_jpeg(cover, cover_path, quality)
 
 
 def cleanup(directory: Path, keep: set) -> int:
@@ -177,15 +179,36 @@ def main() -> None:
     ap.add_argument("--source", default="originals", help="Ordner mit den Originalfotos (Standard: originals)")
     ap.add_argument("--large", type=int, default=1920, help="max. Kantenlänge der Anzeigebilder in px")
     ap.add_argument("--thumb", type=int, default=480, help="max. Kantenlänge der Vorschaubilder in px")
-    ap.add_argument("--no-hd", action="store_true", help="Originale nicht veröffentlichen (kein HD-Knopf)")
+    ap.add_argument("--hd", action="store_true",
+                    help="Originale nach assets/hd/ kopieren und den HD-Knopf anzeigen (Standard: aus)")
+    ap.add_argument("--quality", type=int, default=82, metavar="1-95",
+                    help="JPEG-Qualität der Anzeigebilder und Albumtitelbilder (Standard: 82)")
+    ap.add_argument("--thumb-quality", type=int, default=78, metavar="1-95",
+                    help="JPEG-Qualität der Vorschaubilder (Standard: 78)")
     ap.add_argument("--force", action="store_true", help="alle Bilder neu erzeugen")
     args = ap.parse_args()
+
+    for opt, val in (("--quality", args.quality), ("--thumb-quality", args.thumb_quality)):
+        if not 1 <= val <= 95:
+            sys.exit(f"{opt} muss zwischen 1 und 95 liegen (empfohlen: 70-90).")
 
     source = (ROOT / args.source).resolve()
     if not source.is_dir():
         sys.exit(f"Quellordner nicht gefunden: {source}")
 
     cfg = load_config()
+
+    # Wurden Größe oder Qualität geändert, müssen alle Bilder neu erzeugt werden
+    settings = {"large": args.large, "thumb": args.thumb,
+                "quality": args.quality, "thumb_quality": args.thumb_quality}
+    stamp = ROOT / "assets" / ".build-settings.json"
+    try:
+        previous = json.loads(stamp.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        previous = None
+    if previous is not None and previous != settings and not args.force:
+        print("Größe/Qualität geändert: alle Bilder werden neu erzeugt.")
+        args.force = True
     out_photos, out_thumbs, out_covers, out_hd = (ROOT / "assets" / n for n in ("photos", "thumbs", "covers", "hd"))
 
     albums = collect_albums(source)
@@ -222,7 +245,7 @@ def main() -> None:
                 "height": h,
                 "color": color,
             }
-            if not args.no_hd:
+            if args.hd:
                 hd_p = out_hd / folder_id / f"{stem}{f.suffix.lower()}"
                 copy_original(f, hd_p)
                 keep.add(hd_p)
@@ -235,7 +258,7 @@ def main() -> None:
 
         cover_src = next((p for p, f in zip(photos, files) if f.stem.lower() in COVER_NAMES), photos[0])
         cover_p = out_covers / f"{folder_id}.jpg"
-        make_cover(ROOT / cover_src["src"], cover_p)
+        make_cover(ROOT / cover_src["src"], cover_p, args.quality)
         keep.add(cover_p)
 
         folders_json.append({
@@ -246,6 +269,9 @@ def main() -> None:
             "color": cover_src["color"],
             "photos": photos,
         })
+
+    stamp.parent.mkdir(parents=True, exist_ok=True)
+    stamp.write_text(json.dumps(settings), encoding="utf-8")
 
     removed = sum(cleanup(d, keep) for d in (out_photos, out_thumbs, out_covers, out_hd))
 

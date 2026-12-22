@@ -26,6 +26,38 @@
   const saveEl = $('#lb-save');
   const hdEl = $('#lb-hd');
 
+  /* Themes: Namen und Farben der Statusleiste [hell, dunkel] – muss zu css/style.css passen */
+  const THEMES = {
+    ozean:  { label: 'Ozean',  bar: ['#0b2a5b', '#071a3d'] },
+    himmel: { label: 'Himmel', bar: ['#3d9cf0', '#16356b'] },
+    nacht:  { label: 'Nacht',  bar: ['#050b1f', '#050b1f'] },
+  };
+  const params = new URLSearchParams(location.search);
+  const forcedTheme = params.get('theme');
+
+  function applyTheme(id) {
+    if (!THEMES[id]) id = 'ozean';
+    document.documentElement.dataset.theme = id;
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m, i) => { m.content = THEMES[id].bar[i] || THEMES[id].bar[0]; });
+    document.querySelectorAll('#theme-switch button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === id)));
+  }
+
+  // Vorschau-Leiste zum Ausprobieren: index.html?vorschau
+  if (params.has('vorschau')) {
+    const nav = $('#theme-switch');
+    nav.hidden = false;
+    nav.innerHTML = Object.entries(THEMES).map(([id, t]) => `<button type="button" data-theme="${id}">${t.label}</button>`).join('');
+    nav.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      applyTheme(b.dataset.theme);
+      const url = new URL(location.href);
+      url.searchParams.set('theme', b.dataset.theme);
+      history.replaceState(null, '', url);
+    });
+  }
+  applyTheme(forcedTheme || document.documentElement.dataset.theme);
+
   const CAMERA_NAME = /^(IMG|PXL|DSC|DSCN|MVIMG|VID|PHOTO|P)[_\-\s]?\d/i;
 
   let data = null;
@@ -56,6 +88,7 @@
     .then((d) => {
       data = d;
       document.title = d.title || document.title;
+      if (!forcedTheme && d.theme) applyTheme(d.theme);
       footerEl.textContent = d.footer || '';
       window.addEventListener('hashchange', route);
       route();
@@ -113,7 +146,7 @@
         <img src="${esc(f.cover)}" alt="" decoding="async">
         <span class="meta">
           <h2>${esc(f.name)}</h2>
-          <p>${plural(f.photos.length, 'Foto', 'Fotos')}</p>
+          <p class="count">${plural(f.photos.length, 'Foto', 'Fotos')}</p>
           ${f.description ? `<p class="desc">${esc(f.description)}</p>` : ''}
         </span>
       </a>`).join('') + '</div>';

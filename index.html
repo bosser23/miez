@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="ozean">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Unsere Katzen</title>
   <meta name="description" content="Fotogalerie">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#e9ece8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121a17" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#0b2a5b" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#071a3d" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
@@ -15,6 +15,7 @@
 <body data-view="home">
 
   <header class="top">
+    <div class="banner-art" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i></div>
     <a class="back" id="back" href="#/" hidden aria-label="Zurück zu den Alben">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a>
@@ -29,6 +30,8 @@
   </main>
 
   <footer id="footer"></footer>
+
+  <nav class="theme-switch" id="theme-switch" hidden aria-label="Design wählen"></nav>
 
   <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Bildansicht">
     <div class="lb-stage" id="lb-stage">

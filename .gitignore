@@ -4,3 +4,7 @@ originals/*
 __pycache__/
 *.pyc
 .DS_Store
+gen/1_files.zip
+gen/2_hd-update.zip
+gen/3_build-update2.zip
+gen/4_design-update.zip

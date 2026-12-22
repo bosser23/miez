@@ -5,7 +5,7 @@ Eine schlichte Foto-Galerie für Android-Smartphones. Komplett statisch, ohne Ba
 - Fotos liegen in **Alben** (= Ordner)
 - Raster mit Vorschaubildern, Großansicht mit **Wischen**, **Zoomen** (zwei Finger oder Doppeltippen) und **Speichern**
 - Die **Zurück-Taste** von Android schließt zuerst das Foto, dann das Album
-- Hell und dunkel, je nach Einstellung des Handys
+- Drei blaue **Themes** mit Banner aus reinem CSS (Ozean, Himmel, Nacht), hell und dunkel je nach Einstellung des Handys
 - Lässt sich über „Zum Startbildschirm hinzufügen“ wie eine App ablegen
 
 ## Warum nicht AngularJS?
@@ -17,7 +17,7 @@ AngularJS wird seit Ende 2021 nicht mehr gepflegt. Für eine Galerie mit zwei An
 ```
 katzen-galerie/
 ├── index.html               Seitengerüst
-├── css/style.css            Design (Farben oben in der Datei)
+├── css/style.css            Design und Themes (Farben oben in der Datei)
 ├── js/app.js                Albenübersicht, Raster, Großansicht
 ├── config.json              Titel, Untertitel, Fußzeile, Album-Beschreibungen
 ├── manifest.webmanifest     Startbildschirm-Eintrag für Android
@@ -137,10 +137,25 @@ Als Richtwert: 70 bis 75 ergibt deutlich kleinere Dateien bei kaum sichtbarem Un
 
 Unterstützte Formate: JPG, PNG, WebP. Handy-Drehungen (EXIF) werden übernommen. Pro Album gibt es eine Ebene, tiefere Unterordner werden ignoriert. Fotos direkt in `originals/` landen im Album „Sonstiges“.
 
+## Themes
+
+| Theme | Aussehen |
+|---|---|
+| `ozean` (Standard) | Tiefblauer Verlauf mit Lichtschein und langsam treibenden Wellen, kräftige Schrift |
+| `himmel` | Heller Tageshimmel mit Sonne und ziehenden Wolken, Serifenschrift. Im dunklen Modus wird daraus ein Abendhimmel |
+| `nacht` | Mitternachtsblau mit funkelnden Sternen, Mond und zwei Katzenaugen, die ab und zu blinzeln. Immer dunkel |
+
+**Ausprobieren:** Die Seite mit `?vorschau` öffnen, z. B. `http://localhost:8000/?vorschau`. Unten erscheint eine Leiste, mit der sich die Themes sofort umschalten lassen. Alternativ direkt `?theme=nacht` anhängen. Das gilt nur für diesen Aufruf, andere Besucher sehen weiterhin das eingestellte Theme.
+
+**Festlegen:** In `config.json` den Eintrag `"theme": "nacht"` setzen und das Skript ausführen. Es trägt das Theme auch in `index.html` und `manifest.webmanifest` ein, damit Statusleiste und Startbildschirm-Farbe passen.
+
+Die Albumansicht zeigt statt des Banners eine schmale Kopfleiste in den Farben des Themes. Die Fußzeile ist als eigenes Farbband abgesetzt. Mit `prefers-reduced-motion` (Android: „Animationen entfernen“) stehen die Animationen still.
+
 ## Einstellungen (`config.json`)
 
 ```json
 {
+  "theme": "ozean",
   "title": "Unsere Katzen",
   "subtitle": "Alle Fotos an einem Ort.",
   "footer": "Frohe Weihnachten, Josi ❤",
@@ -150,6 +165,7 @@ Unterstützte Formate: JPG, PNG, WebP. Handy-Drehungen (EXIF) werden übernommen
 }
 ```
 
+- `theme`: `ozean`, `himmel` oder `nacht` (siehe oben).
 - `title`, `subtitle`, `footer`: Texte der Startseite. Der Titel wird auch als Name auf dem Startbildschirm verwendet.
 - `albums`: optional. Der Schlüssel ist der **Ordnername in `originals/`**. Damit lässt sich ein eigener Titel und eine kurze Beschreibung festlegen.
 
@@ -197,16 +213,19 @@ Name, Dateipfad, Thumbnail-Pfad und Unterordner (`folders`) sind wie gewünscht 
 
 ## Design anpassen
 
-Alle Farben stehen am Anfang von `css/style.css`:
+Jedes Theme besteht in `css/style.css` aus einem Block mit Farben am Anfang (`html[data-theme="ozean"]` usw.) und einem Abschnitt „Banner-Grafik“ für das Banner. Beispiel:
 
 ```css
---nebel:     #e9ece8;   /* Hintergrund */
---tanne:     #1f3a32;   /* Text */
---schiefer:  #66756f;   /* Nebentext */
---bernstein: #b97d10;   /* Akzent */
+html[data-theme="ozean"] {
+  --bg:     #eef4fb;   /* Seitenhintergrund */
+  --ink:    #0d2548;   /* Text */
+  --accent: #1f6fd1;   /* Akzent */
+  --bar-bg: linear-gradient(135deg, #0b2a5b, #14509f);   /* Kopfleiste im Album */
+  --footer-bg: linear-gradient(135deg, #0b2a5b, #123f80);
+}
 ```
 
-Für den dunklen Modus gibt es darunter einen eigenen Block. Es werden nur Systemschriften verwendet. Dadurch werden keine Daten an Dritte übertragen (Google Fonts o. Ä.), und die Seite ist schnell.
+Für den dunklen Modus gibt es darunter jeweils einen `@media (prefers-color-scheme: dark)`-Block. Es werden nur Systemschriften verwendet. Dadurch werden keine Daten an Dritte übertragen (Google Fonts o. Ä.), und die Seite ist schnell.
 
 ## Hinweise
 

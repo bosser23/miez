@@ -35,7 +35,15 @@ IMG_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 COVER_NAMES = {"cover", "titel", "titelbild"}
 UMLAUTS = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "Ä": "Ae", "Ö": "Oe", "Ü": "Ue", "ß": "ss"})
 
+# Theme -> (Statusleiste hell, Statusleiste dunkel, Seitenhintergrund) – passend zu css/style.css
+THEMES = {
+    "ozean": ("#0b2a5b", "#071a3d", "#eef4fb"),
+    "himmel": ("#3d9cf0", "#16356b", "#f2f8ff"),
+    "nacht": ("#050b1f", "#050b1f", "#0a1226"),
+}
+
 DEFAULT_CONFIG = {
+    "theme": "ozean",
     "title": "Unsere Katzen",
     "subtitle": "Alle Fotos an einem Ort.",
     "footer": "Frohe Weihnachten, Josi ❤",
@@ -197,6 +205,8 @@ def main() -> None:
         sys.exit(f"Quellordner nicht gefunden: {source}")
 
     cfg = load_config()
+    if cfg["theme"] not in THEMES:
+        sys.exit(f"Unbekanntes Theme '{cfg['theme']}' in config.json. Erlaubt: {', '.join(THEMES)}")
 
     # Wurden Größe oder Qualität geändert, müssen alle Bilder neu erzeugt werden
     settings = {"large": args.large, "thumb": args.thumb,
@@ -276,6 +286,7 @@ def main() -> None:
     removed = sum(cleanup(d, keep) for d in (out_photos, out_thumbs, out_covers, out_hd))
 
     gallery = {
+        "theme": cfg["theme"],
         "title": cfg["title"],
         "subtitle": cfg["subtitle"],
         "footer": cfg["footer"],
@@ -291,7 +302,17 @@ def main() -> None:
     if manifest.exists():
         m = json.loads(manifest.read_text(encoding="utf-8"))
         m["name"], m["short_name"] = cfg["title"], cfg["title"][:12]
+        m["theme_color"], m["background_color"] = THEMES[cfg["theme"]][0], THEMES[cfg["theme"]][2]
         manifest.write_text(json.dumps(m, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    # Theme schon im HTML eintragen, damit beim Laden nichts aufblitzt
+    index = ROOT / "index.html"
+    html = index.read_text(encoding="utf-8")
+    light, dark, _ = THEMES[cfg["theme"]]
+    html = re.sub(r'<html lang="de"[^>]*>', f'<html lang="de" data-theme="{cfg["theme"]}">', html, count=1)
+    html = re.sub(r'(<meta name="theme-color" content=")[^"]*(" media="\(prefers-color-scheme: light\)">)', rf'\g<1>{light}\g<2>', html)
+    html = re.sub(r'(<meta name="theme-color" content=")[^"]*(" media="\(prefers-color-scheme: dark\)">)', rf'\g<1>{dark}\g<2>', html)
+    index.write_text(html, encoding="utf-8")
 
     print(f"\nFertig: {total} Fotos in {len(folders_json)} Alben -> data/gallery.json"
           + (f"  ({removed} veraltete Dateien entfernt)" if removed else ""))

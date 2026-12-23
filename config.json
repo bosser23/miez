@@ -1,8 +1,6 @@
 {
-  "title": "Unsere Katzen",
-  "subtitle": "Alle Fotos an einem Ort.",
-  "footer": "Frohe Weihnachten, Josi ❤",
-  "albums": {
-    "01_Kitten-Zeit": { "description": "Ganz am Anfang" }
-  }
+  "theme": "himmel",
+  "title": "Unsere Katzen in klein",
+  "subtitle": "Alle Kittenbilder unserer Kleinen gesammelt für meine wundervolle Josi",
+  "footer": "Frohe Weihnachten, Josi ❤"
 }

@@ -1,13 +1,13 @@
 {
-  "name": "Unsere Katzen",
+  "name": "Unsere Katzen in klein",
   "short_name": "Unsere Katze",
   "description": "Fotogalerie",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#e9ece8",
-  "theme_color": "#e9ece8",
+  "background_color": "#f2f8ff",
+  "theme_color": "#3d9cf0",
   "icons": [
     {
       "src": "assets/icons/icon-192.png",
